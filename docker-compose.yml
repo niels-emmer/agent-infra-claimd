@@ -1,0 +1,49 @@
+services:
+  claimd:
+    image: agent-infra-claimd:latest
+    container_name: agent-infra-claimd
+    restart: unless-stopped
+    env_file:
+      - .env
+    environment:
+      BIND_HOST: "0.0.0.0"
+      PORT: "8789"
+      DB_PATH: "/data/claimd.db"
+    ports:
+      # LAN-only: bind exclusively to the homeserver LAN address, never 0.0.0.0.
+      - "192.168.101.252:${PORT:-8789}:8789"
+    read_only: true
+    tmpfs:
+      - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
+    cap_drop:
+      - ALL
+    security_opt:
+      - no-new-privileges:true
+    mem_limit: 256m
+    pids_limit: 128
+    cpus: 1.0
+    volumes:
+      - claimd-data:/data
+    networks:
+      - claimd-net
+    healthcheck:
+      test: ["CMD", "claimd", "healthcheck"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 10s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  claimd-data:
+    name: agent-infra-claimd-data
+
+networks:
+  # Own bridge network. Not proxy-net, not shared with any other stack.
+  claimd-net:
+    name: agent-infra-claimd-net
+    driver: bridge
