@@ -156,9 +156,7 @@ async fn await_claim_times_out_while_busy() {
         server
             .dispatch(
                 "await_claim",
-                &as_args(
-                    json!({"key": "stack:server:demo", "owner": "bob", "wait_seconds": 1}),
-                ),
+                &as_args(json!({"key": "stack:server:demo", "owner": "bob", "wait_seconds": 1})),
             )
             .await,
     );

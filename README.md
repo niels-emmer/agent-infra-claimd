@@ -6,6 +6,8 @@ One small Rust service. MCP server over Streamable HTTP (`POST /mcp`) plus an HT
 
 Part of the [agent-infra](https://github.com/niels-emmer/agent-infra) suite.
 
+Examples use `192.0.2.10` as a placeholder for your server's LAN address.
+
 ## Tools (MCP)
 
 | Tool | What it does |
