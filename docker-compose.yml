@@ -10,8 +10,8 @@ services:
       PORT: "8789"
       DB_PATH: "/data/claimd.db"
     ports:
-      # LAN-only: bind exclusively to the server LAN address, never 0.0.0.0.
-      - "192.0.2.10:${PORT:-8789}:8789"
+      # LAN-only: bind exclusively to LAN_IP from .env (your host's LAN address), never 0.0.0.0.
+      - "${LAN_IP:?set LAN_IP in .env}:${PORT:-8789}:8789"
     read_only: true
     tmpfs:
       - /tmp:rw,noexec,nosuid,nodev,size=64m,mode=1777
