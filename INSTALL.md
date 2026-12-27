@@ -53,3 +53,12 @@ with initialize + tools/list and call the `help` tool. Tell me what it can do.
 - Token is sent as `Authorization: Bearer …`; never log it.
 - Tool list: `help`, `claim`, `renew`, `release`, `who`, `list_leases`, `await_claim`.
 - Calls are stateless; no session handling required.
+
+## Offboarding (removing the service)
+
+1. **OpenCode:** remove `mcp.servers.claimd` from `~/.config/opencode/opencode.json`; delete the `CLAIMD_MCP_TOKEN` line from `~/.config/opencode/agent-infra.env`; restart the OpenCode service.
+2. **NanoClaw:** `ncl groups config remove-mcp-server --id <group-id> --name claimd`; delete `claimd.token` from the group folder; sync `container.json`; restart the group.
+3. **Keyward:** remove the `claimd` backend from `KEYWARD_BACKENDS` and delete `/run/secrets/claimd_token`; restart keyward. Scoped principals that reference `claimd:*` or `claimd:<tool>` are revoked or updated.
+4. **Atlas:** unregister the service (`DELETE /v1/services/{id}`).
+5. **Host:** `cd /home/deploy/docker/agent-infra-claimd && docker compose down`; delete the deploy dir; `docker volume rm agent-infra-claimd-data` (delete the data first if you want it gone); `docker rmi agent-infra-claimd:latest`.
+6. **Bookkeeping:** remove the rows from gbrain `notes/home-lan-services` and the `agent-infra-claimd` entry from the environment snapshot.
