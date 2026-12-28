@@ -1,5 +1,13 @@
 # Decision log — claimd
 
+## 2026-12-28 — agent usage contract (three layers)
+
+- **Problem:** an agent only calls claimd if it knows *when* to — a connected MCP server is inert unless the model is told to claim before touching shared state.
+- **Layer 1 — MCP `instructions` + tool descriptions (universal).** The server `instructions` (`with_instructions`), the `help` text (`## When to use`) and each tool description carry the trigger phrases ("BEFORE editing", "release in a finally", "never proceed on granted:false"). Every MCP client sees these on connect, with no install step. Rejected: relying on `help` alone (the agent must call it first).
+- **Layer 2 — `AGENT-USAGE.md` + INSTALL prompt (install-time always-on).** A repo-root block wrapped in `agent-infra:claimd:start`/`end` markers is copied into the host's global instructions (OpenCode `instructions` array, or `AGENTS.md`/`CLAUDE.md`), so the rule is present before the first tool call. Delimiters make re-install and offboarding idempotent. Rejected: editing the user's global config from the server (no write access, host-specific).
+- **Layer 3 — no cross-service coupling.** claimd does not know about atlas/keyward/signalhub/blackbox; the suite-level combined contract lives in the `agent-infra` repo. Each service owns its own block.
+- **Invariant:** the three surfaces (instructions, tool descriptions/help, `AGENT-USAGE.md`) must keep the same when-to-use triggers; a test asserts the key phrases.
+
 ## 2026-12-26 — initial design
 
 - **SQLite + single mutex connection.** Lease data is tiny; a single `Mutex<Connection>` with `BEGIN IMMEDIATE` gives atomic claims without a pool. Rejected: Postgres (overkill for one SQLite file).

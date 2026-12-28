@@ -24,6 +24,7 @@ Local run: `cp .env.example .env`, set `MCP_TOKEN`, `set -a; . ./.env; set +a; c
 - `src/config.rs` — env config (`PORT`, `BIND_HOST`, `PUBLIC_BASE_URL`, `DB_PATH`, `MCP_TOKEN`/`MCP_TOKEN_FILE`).
 - `src/main.rs` — clap CLI: `serve`, `healthcheck`, `version`, HTTP client subcommands (`claim`, `renew`, `release`, `who`, `list`).
 - `tests/store.rs` — real-SQLite store semantics; `tests/dispatch.rs` — MCP dispatch round-trips.
+- `AGENT-USAGE.md` — the agent usage contract (when to use claimd, tool flow, key conventions, rules), wrapped in `agent-infra:claimd:start`/`end` markers so it can be copied into any agent's global instructions.
 
 ## Invariants / traps
 
@@ -36,6 +37,7 @@ Local run: `cp .env.example .env`, set `MCP_TOKEN`, `set -a; . ./.env; set +a; c
 - Never log tokens, Authorization headers, query strings or request bodies.
 - The owner field is self-declared (single shared bearer token); claims are advisory coordination, not authentication. Accepted risk AR-1 in `docs/threat-models/claimd.md`.
 - Start scripts/README/API.md must stay true; update them in the same change that alters a tool, arg or endpoint.
+- **Agent usage contract stays in sync:** the MCP server `instructions` (`src/server.rs` `with_instructions`), the `HELP` text, the tool descriptions (`tool_defs`) and `AGENT-USAGE.md` must carry the same when-to-use triggers; change them together.
 - Commit messages: `[ai]` + lifecycle report for non-trivial changes. Do not commit `.env`.
 
 ## Deploy (summary — full runbook in `docs/DEPLOYMENT.md`)
@@ -44,6 +46,6 @@ Server (`ssh server`, 192.0.2.10, user `deploy`) — verified 2026-12-26 it reac
 
 ## Pointers
 
-- API contract: `API.md` · Install prompt: `INSTALL.md` · Decisions: `docs/decision-log.md`
+- API contract: `API.md` · Install prompt: `INSTALL.md` · Agent usage: `AGENT-USAGE.md` · Decisions: `docs/decision-log.md`
 - Threat model: `docs/threat-models/claimd.md`
 - Suite conventions: https://github.com/niels-emmer/agent-infra/blob/main/docs/CONVENTIONS.md

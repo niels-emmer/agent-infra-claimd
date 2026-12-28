@@ -1,9 +1,10 @@
 //! MCP dispatch-layer integration tests (real SQLite, no mocks).
 
 use agent_infra_kit::sqlite::Db;
-use claimd::server::ClaimdServer;
+use claimd::server::{ClaimdServer, HELP};
 use claimd::store::Store;
 use rmcp::model::CallToolResult;
+use rmcp::ServerHandler;
 use serde_json::{json, Map, Value};
 use std::collections::BTreeSet;
 use std::sync::Arc;
@@ -44,6 +45,49 @@ fn tool_defs_cover_the_public_surface() {
     .map(|s| s.to_string())
     .collect();
     assert_eq!(names, expected);
+}
+
+#[test]
+fn usage_contract_triggers_are_present() {
+    let (server, _dir) = server();
+    let instructions = server
+        .get_info()
+        .instructions
+        .expect("server instructions set");
+    for phrase in [
+        "BEFORE editing",
+        "renew before the TTL expires",
+        "release in a finally",
+        "granted:false",
+    ] {
+        assert!(
+            instructions.contains(phrase),
+            "instructions missing {phrase:?}: {instructions}"
+        );
+    }
+
+    let defs = ClaimdServer::tool_defs();
+    let desc = |name: &str| {
+        defs.iter()
+            .find(|t| t.name == name)
+            .and_then(|t| t.description.as_deref())
+            .unwrap_or("")
+            .to_string()
+    };
+    let claim = desc("claim");
+    for phrase in ["BEFORE editing", "finally", "granted:false"] {
+        assert!(
+            claim.contains(phrase),
+            "claim description missing {phrase:?}"
+        );
+    }
+    assert!(desc("release").contains("finally"));
+    assert!(desc("renew").contains("BEFORE its TTL expires"));
+    assert!(desc("await_claim").contains("instead of retrying claim"));
+
+    assert!(HELP.contains("## When to use"));
+    assert!(HELP.contains("BEFORE editing files"));
+    assert!(HELP.contains("never steal"));
 }
 
 #[tokio::test]

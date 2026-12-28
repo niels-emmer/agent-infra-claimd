@@ -22,6 +22,8 @@ Examples use `192.0.2.10` as a placeholder for your server's LAN address.
 
 **Key conventions:** `repo:<path>`, `branch:<repo>:<branch>`, `port:<host>:<port>`, `stack:<host>:<name>`, `device:<name>`, `db:<name>`. Keys allow ASCII letters, digits and `_ - . : / @ ~` (max 200 chars). TTL 10–86400 s (default 300). `owner` = your agent/session id.
 
+**When to use:** before editing files, creating a branch, deploying, binding a port, or touching a device/db — claim the narrowest key, renew before the TTL expires, release in a `finally`. The always-on contract is [AGENT-USAGE.md](AGENT-USAGE.md) (mirrored in the MCP `instructions` and tool descriptions).
+
 ## HTTP endpoints
 
 | Method & path | Auth | Purpose |
@@ -90,7 +92,7 @@ The HTTP commands use `CLAIMD_BASE_URL` (default `http://127.0.0.1:$PORT`) and t
 
 ## Testing
 
-`cargo test` — 12 tests: store semantics (8: conflict matrix, expiry, renew, release, persistence, validation, list) and MCP dispatch (4). CI: fmt, clippy `-D warnings`, tests, release build, `cargo audit` (one allowed warning: `chrono` is unmaintained per RUSTSEC-2026-0543, transitive via `rmcp`).
+`cargo test` — 13 tests: store semantics (8: conflict matrix, expiry, renew, release, persistence, validation, list) and MCP dispatch (5, including the usage-contract trigger phrases). CI: fmt, clippy `-D warnings`, tests, release build, `cargo audit` (one allowed warning: `chrono` is unmaintained per RUSTSEC-2026-0543, transitive via `rmcp`).
 
 ## Deploy
 

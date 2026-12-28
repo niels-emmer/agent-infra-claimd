@@ -14,6 +14,12 @@ pub const HELP: &str = r#"# claimd — claim & lease broker
 
 Coordinate exclusive or shared access to named resources across agents.
 
+## When to use
+- BEFORE editing files in a repo, creating a branch, deploying a stack, binding a port, or touching a device/db: claim the narrowest applicable key.
+- Coordinate across agents: `claim` → work → `release`; use `who`/`list_leases` to inspect; `renew` before the TTL expires on long tasks.
+- Read-only queries need no lease.
+- If `granted: false`, read `conflicts`; use `await_claim` or stop — never steal. Always release in a `finally`, even on failure.
+
 ## Tool flow
 1. `claim(key, owner, reason?, mode?, ttl_seconds?)`
    - `mode: exclusive` (default) conflicts with ANY active lease on the key.
@@ -64,7 +70,7 @@ impl ClaimdServer {
             ),
             tool(
                 "claim",
-                "Claim a lease on a resource key. Exclusive conflicts with any active lease; shared conflicts only with an exclusive. Returns {granted, lease} or {granted:false, conflicts}.",
+                "Use BEFORE editing files, deploying, binding a port, or touching a device/db. Claim the narrowest resource key; exclusive conflicts with any active lease, shared only with an exclusive. Returns {granted, lease} or {granted:false, conflicts}. Keep lease.id and release in a finally.",
                 schema(
                     json!({
                         "key": {"type": "string", "description": "Resource key, e.g. repo:~/repositories/example.com, branch:example.com:main, port:server:3456, stack:server:example-stack, device:cyd4agents"},
@@ -78,7 +84,7 @@ impl ClaimdServer {
             ),
             tool(
                 "renew",
-                "Extend an active lease you own.",
+                "Extend an active lease you own BEFORE its TTL expires (long tasks).",
                 schema(
                     json!({
                         "lease_id": {"type": "string"},
@@ -90,7 +96,7 @@ impl ClaimdServer {
             ),
             tool(
                 "release",
-                "Release a lease you own (idempotent for the same owner).",
+                "Free a lease when the work ends — always call in a finally, even on failure (idempotent for the same owner).",
                 schema(
                     json!({"lease_id": {"type": "string"}, "owner": {"type": "string"}}),
                     &["lease_id", "owner"],
@@ -98,7 +104,7 @@ impl ClaimdServer {
             ),
             tool(
                 "who",
-                "List the active leases on a key.",
+                "Check which agents hold a key before starting long work.",
                 schema(json!({"key": {"type": "string"}}), &["key"]),
             ),
             tool(
@@ -116,7 +122,7 @@ impl ClaimdServer {
             ),
             tool(
                 "await_claim",
-                "Claim, or wait up to wait_seconds (max 30) for a conflicting lease to clear. Returns the claim result, with timed_out:true if still busy.",
+                "Use instead of retrying claim in a loop: waits up to wait_seconds (max 30) for a conflicting lease to clear. Returns the claim result, with timed_out:true if still busy.",
                 schema(
                     json!({
                         "key": {"type": "string"},
@@ -233,7 +239,7 @@ impl ServerHandler for ClaimdServer {
         ServerConfig::new(ServerCapabilities::builder().enable_tools().build())
             .with_server_info(Implementation::new("claimd", env!("CARGO_PKG_VERSION")))
             .with_instructions(
-                "Claim & lease broker for agents. Call `help` first. Use claim/renew/release/who/list_leases/await_claim to coordinate exclusive or shared access to named resources.",
+                "Claim & lease broker for agents. Call `help` first. Use BEFORE editing files, creating a branch, deploying, binding a port, or touching a device/db: claim the narrowest key (repo:/branch:/stack:/port:/device:/db:), renew before the TTL expires, and release in a finally block when done. Never proceed on granted:false.",
             )
     }
 
